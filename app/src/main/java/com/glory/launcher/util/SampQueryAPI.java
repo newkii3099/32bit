@@ -158,7 +158,7 @@ public final class SampQueryAPI {
                 data = datagramPacket.getData();
             }
             bArr2 = data;
-        } catch (UnsupportedEncodingException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
         if (bArr2[10] == 112 && bArr2[11] == bArr[0] && bArr2[12] == bArr[1] && bArr2[13] == bArr[2] && bArr2[14] == bArr[3]) {
