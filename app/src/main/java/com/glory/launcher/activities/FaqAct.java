@@ -47,10 +47,10 @@ public class FaqAct extends AppCompatActivity {
         onEnterAnimationComplete();
 
         movieList.add(new Movie("SAMP TH",
-                "SAMP ROLE PLAY ภาษาไทย");
+                "SAMP ROLE PLAY ภาษาไทย"));
 
         movieList.add(new Movie("SAMP TH",
-                "ลันเชอร์ SAMP ภาษาไทย ใช้งานง่าย เสถียร และเชื่อมต่อเซิร์ฟเวอร์ได้ทันที");
+                "ลันเชอร์ SAMP ภาษาไทย ใช้งานง่าย เสถียร และเชื่อมต่อเซิร์ฟเวอร์ได้ทันที"));
 
         movieList.add(new Movie("ทีมงาน SAMP TH",
                 "ทีมงาน SAMP ภาษาไทย"));
