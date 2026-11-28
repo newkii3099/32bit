@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">GloryRP</string>
+    <string name="players_list_header_dialog">รายชื่อผู้เล่น</string>
+    <string name="players_list_header_first_column">ไอดี</string>
+    <string name="players_list_header_fourth_column">ปิง</string>
+    <string name="players_list_header_second_column">ชื่อตัวละคร</string>
+    <string name="players_list_header_third_column">เลเวล</string>
+    <string name="players_list_search_hint">ค้นหาผู้เล่น...</string>
+    <string name="buildVersion">Build v1.4.0 (armeabi-v7a)</string>
+    <string name="enterNik">กรุณากรอกชื่อตัวละครของคุณ</string>
+    <string name="minLengthNik">ชื่อตัวละครต้องมีความยาวอย่างน้อย 4 ตัวอักษร</string>
+    <string name="mustContains_">ชื่อตัวละครต้องมีเครื่องหมาย \"_\" (ตัวอย่าง: Name_Surname)</string>
+    <string name="nik">ชื่อ_นามสกุล</string>
+    <string name="game_files_not_found_title">ไม่พบไฟล์เกม</string>
+    <string name="game_files_not_found_desc">ไม่พบไฟล์ข้อมูลเกม!\n\nกรุณานำโฟลเดอร์ไฟล์เกมไปวางไว้ที่:\n/storage/emulated/0/GloryMobile/\n\nโดยต้องมีโฟลเดอร์: anim, audio, data, models, texdb และ SAMP\nจากนั้นเปิดเกมใหม่อีกครั้ง</string>
+    <string name="dialog_ok">ตกลง</string>
+
+    <!-- Launcher Home Strings -->
+    <string name="home_menu">เมนู</string>
+    <string name="home_play">เข้าเล่นเกม</string>
+    <string name="home_nickname_hint">ชื่อตัวละคร</string>
+    <string name="home_data_status_title">สถานะไฟล์เกม</string>
+    <string name="home_data_complete">พร้อมเล่น</string>
+    <string name="home_data_incomplete">ไฟล์เกมไม่ครบ</string>
+    <string name="home_data_missing">ไม่พบไฟล์เกม</string>
+    <string name="home_download_prompt">คุณต้องการดาวน์โหลดไฟล์เกมตอนนี้หรือไม่?</string>
+    <string name="home_settings_soon">เมนูและตั้งค่าจะเปิดใช้งานเร็วๆ นี้</string>
+    <string name="home_data_needed_toast">กรุณาติดตั้งไฟล์เกมให้ครบถ้วนก่อนเข้าเล่น</string>
+    <string name="home_downloader_soon">ระบบดาวน์โหลดอัตโนมัติจะเปิดใช้งานเร็วๆ นี้</string>
+    <string name="desc_telegram">ช่องทาง Telegram</string>
+    <string name="desc_soroush">ช่องทางข่าวสาร</string>
+    <string name="desc_aparat">ช่องทางวิดีโอ</string>
+    <string name="desc_website">เว็บไซต์</string>
+    <string name="desc_settings">ตั้งค่าและเมนู</string>
+    <string name="desc_edit_nick">แก้ไขชื่อตัวละคร</string>
+    <string name="desc_play">ปุ่มเข้าเล่นเกม</string>
+    <string name="desc_data_status">สถานะไฟล์เกม</string>
+</resources>
