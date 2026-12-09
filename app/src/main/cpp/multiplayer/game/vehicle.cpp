@@ -224,8 +224,8 @@ void CVehicle::AddComponent(int iComponentID)
 		return;
 	}
 
-	uint32_t dwRet;
-	ScriptCommand(&add_car_component, m_dwGTAId, iComponentID, &dwRet);
+	uintptr componentHandle = 0;
+	ScriptCommand(&add_car_component, m_dwGTAId, iComponentID, &componentHandle);
 }
 // 0.3.7
 void CVehicle::SetPaintJob(uint8_t bytePaintJobID)
