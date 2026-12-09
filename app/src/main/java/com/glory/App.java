@@ -58,6 +58,7 @@ public class App extends MultiDexApplication
 	public void onCreate() {
 		super.onCreate();
 		instance = this;
+		Config.initializeGamePath(this);
 
 		Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
 			@Override

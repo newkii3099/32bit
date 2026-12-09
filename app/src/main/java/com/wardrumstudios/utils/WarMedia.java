@@ -8,70 +8,18 @@ import android.os.Environment;
 
 import com.nvidia.devtech.NvUtil;
 
-import java.io.File;
-
 public class WarMedia extends WarGamepad
 {
-    private String baseDirectory;
-    private String baseDirectoryRoot;
-
     public String GetGameBaseDirectory() {
-        if (Environment.getExternalStorageState().equals("mounted"))
-        {
-            try
-            {
-                this.baseDirectoryRoot = Environment.getExternalStorageDirectory().getAbsolutePath();
-
-                // 1. If Config already resolved game path, use it!
-                if (com.glory.Config.GAME_PATH != null && !com.glory.Config.GAME_PATH.isEmpty()) {
-                    File testDir = new File(com.glory.Config.GAME_PATH);
-                    if (new File(testDir, "data").exists() || new File(testDir, "anim").exists()) {
-                        String res = com.glory.Config.GAME_PATH;
-                        return res.endsWith("/") ? res : res + "/";
-                    }
-                }
-
-                // 2. Resolve via Utils
-                if (com.glory.Utils.isGameInstalled()) {
-                    String res = com.glory.Config.GAME_PATH;
-                    return res.endsWith("/") ? res : res + "/";
-                }
-
-                // 3. Fallback checks
-                String[] candidates = new String[] {
-                    "/storage/emulated/0/GloryMobile/files/",
-                    "/storage/emulated/0/GloryMobile/",
-                    "/storage/emulated/0/GTA/files/",
-                    "/storage/emulated/0/GTA/",
-                    this.baseDirectoryRoot + "/GTA/files/",
-                    this.baseDirectoryRoot + "/GTA/",
-                    this.baseDirectoryRoot + "/Android/data/com.gloryrp.app/files/", this.baseDirectoryRoot + "/Android/data/com.glory.game/files/"
-                };
-                for (String c : candidates) {
-                    File cDir = new File(c);
-                    if (new File(cDir, "data").exists() || new File(cDir, "anim").exists()) {
-                        String res = c.endsWith("/") ? c : c + "/";
-                        com.glory.Config.setGamePath(res);
-                        return res;
-                    }
-                }
-
-                File gtaDir = new File(Environment.getExternalStorageDirectory(), "GTA");
-                return gtaDir.getAbsolutePath() + "/";
-            } catch (Exception e)
-            {
-            }
-        }
-        return "";
+        return com.glory.Config.GAME_PATH;
     }
 
     public void onCreate(Bundle bundle)
     {
-        this.baseDirectory = GetGameBaseDirectory();
-
         NvUtil.getInstance().setActivity(this);
-        NvUtil.getInstance().setAppLocalValue("STORAGE_ROOT", this.baseDirectory);
-        NvUtil.getInstance().setAppLocalValue("STORAGE_ROOT_BASE", this.baseDirectoryRoot);
+        NvUtil.getInstance().setAppLocalValue("STORAGE_ROOT", GetGameBaseDirectory());
+        NvUtil.getInstance().setAppLocalValue("STORAGE_ROOT_BASE",
+                Environment.getExternalStorageDirectory().getAbsolutePath());
 
         super.onCreate(bundle);
     }

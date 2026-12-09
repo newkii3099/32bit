@@ -75,8 +75,8 @@ android {
         applicationId 'com.gloryrp.app'
         minSdk 26
         targetSdk 34
-        versionCode = providers.gradleProperty("releaseVersionCode").orElse("115").get().toInteger()
-        versionName = providers.gradleProperty("releaseVersionName").orElse("1.0.1").get()
+        versionCode = providers.gradleProperty("releaseVersionCode").orElse("816").get().toInteger()
+        versionName = providers.gradleProperty("releaseVersionName").orElse("1.0.9").get()
 
         multiDexEnabled true
 

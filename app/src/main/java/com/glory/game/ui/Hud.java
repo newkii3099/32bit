@@ -1312,7 +1312,7 @@ public class Hud {
         if (!s_hudWeaponBreadcrumbLogged) {
             s_hudWeaponBreadcrumbLogged = true;
             try {
-                File logFile = new File("/storage/emulated/0/GloryMobile/diag_log.txt");
+                File logFile = new File(Config.GAME_PATH, "diag_log.txt");
                 if (logFile.exists()) {
                     try (FileWriter fw = new FileWriter(logFile, true)) {
                         fw.write("[DIAG] First HUD weapon icon lookup (weaponid=" + weaponid + ")\n");

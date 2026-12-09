@@ -12,7 +12,7 @@
     <string name="mustContains_">ชื่อตัวละครต้องมีเครื่องหมาย \"_\" (ตัวอย่าง: Name_Surname)</string>
     <string name="nik">ชื่อ_นามสกุล</string>
     <string name="game_files_not_found_title">ไม่พบไฟล์เกม</string>
-    <string name="game_files_not_found_desc">ไม่พบไฟล์ข้อมูลเกม!\n\nกรุณานำโฟลเดอร์ไฟล์เกมไปวางไว้ที่:\n/storage/emulated/0/GloryMobile/\n\nโดยต้องมีโฟลเดอร์: anim, audio, data, models, texdb และ SAMP\nจากนั้นเปิดเกมใหม่อีกครั้ง</string>
+    <string name="game_files_not_found_desc">ไม่พบไฟล์ข้อมูลเกม!\n\nกรุณานำโฟลเดอร์ไฟล์เกมไปวางไว้ที่:\n/storage/emulated/0/Android/data/com.gloryrp.app/files/\n\nโดยต้องมีโฟลเดอร์: anim, audio, data, models, texdb และ SAMP\nจากนั้นเปิดเกมใหม่อีกครั้ง</string>
     <string name="dialog_ok">ตกลง</string>
 
     <!-- Launcher Home Strings -->

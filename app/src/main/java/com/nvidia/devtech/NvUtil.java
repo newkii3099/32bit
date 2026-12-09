@@ -22,7 +22,6 @@
 package com.nvidia.devtech;
 
 import android.app.Activity;
-import android.os.Environment;
 
 import java.util.HashMap;
 
@@ -40,7 +39,7 @@ public class NvUtil
 	private NvUtil()
 	{
 		appLocalValues = new HashMap<String, String>();
-		appLocalValues.put("STORAGE_ROOT", Environment.getExternalStorageDirectory().getAbsolutePath());
+		appLocalValues.put("STORAGE_ROOT", com.glory.Config.GAME_PATH);
 	}
 
 	public void setActivity(Activity activity)

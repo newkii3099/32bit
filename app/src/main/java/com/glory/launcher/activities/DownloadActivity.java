@@ -3,7 +3,6 @@ package com.glory.launcher.activities;
 import static com.glory.Config.GAME_PATH;
 import static com.glory.Config.PATH_DOWNLOADS;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Dialog;
 import android.app.NotificationChannel;
@@ -11,12 +10,10 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.StatFs;
@@ -27,9 +24,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.glory.game.BuildConfig;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.internal.view.SupportMenu;
@@ -62,8 +57,6 @@ public class DownloadActivity extends AppCompatActivity {
     public int downloadId = 0;
 
     // Ruxsat so'rov kodi
-    private static final int STORAGE_PERMISSION_REQUEST_CODE = 1000;
-    private static final int MANAGE_STORAGE_REQUEST_CODE = 1001;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,97 +68,9 @@ public class DownloadActivity extends AppCompatActivity {
         downloadText = findViewById(R.id.textView2);
         downloadPercent = findViewById(R.id.textView15);
 
-        // âœ… Ruxsatlarni tekshirish
-        checkStoragePermissions();
+        checkUrlsAndStartDownload();
     }
 
-    // ðŸ”¹ Xotira ruxsatlarini tekshirish
-    private void checkStoragePermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Android 11+ uchun
-            if (Environment.isExternalStorageManager()) {
-                // Ruxsat berilgan
-                checkUrlsAndStartDownload();
-            } else {
-                // MANAGE_EXTERNAL_STORAGE so'rash
-                requestManageStoragePermission();
-            }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            // Android 6-10 uchun
-            if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED &&
-                    checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
-                // Ruxsatlar berilgan
-                checkUrlsAndStartDownload();
-            } else {
-                // Oddiy ruxsatlarni so'rash
-                ActivityCompat.requestPermissions(this,
-                        new String[]{
-                                Manifest.permission.READ_EXTERNAL_STORAGE,
-                                Manifest.permission.WRITE_EXTERNAL_STORAGE
-                        },
-                        STORAGE_PERMISSION_REQUEST_CODE);
-            }
-        } else {
-            // Android 5 va past - ruxsat shart emas
-            checkUrlsAndStartDownload();
-        }
-    }
-
-    // ðŸ”¹ Android 11+ uchun MANAGE_EXTERNAL_STORAGE so'rash
-    private void requestManageStoragePermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                intent.setData(Uri.parse("package:" + getPackageName()));
-                startActivityForResult(intent, MANAGE_STORAGE_REQUEST_CODE);
-            } catch (Exception e) {
-                // Agar sozlamalar sahifasi topilmasa
-                Intent intent = new Intent();
-                intent.setAction(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
-                startActivityForResult(intent, MANAGE_STORAGE_REQUEST_CODE);
-            }
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == MANAGE_STORAGE_REQUEST_CODE) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                if (Environment.isExternalStorageManager()) {
-                    // Ruxsat berilgan
-                    checkUrlsAndStartDownload();
-                } else {
-                    // Ruxsat rad etilgan
-                    showErrorDialog("ไม่ได้รับอนุญาตสิทธิ์เข้าถึงไฟล์ แอปไม่สามารถดาวน์โหลดไฟล์ได้");
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == STORAGE_PERMISSION_REQUEST_CODE) {
-            boolean allGranted = true;
-            for (int result : grantResults) {
-                if (result != PackageManager.PERMISSION_GRANTED) {
-                    allGranted = false;
-                    break;
-                }
-            }
-
-            if (allGranted) {
-                // Ruxsatlar berilgan
-                checkUrlsAndStartDownload();
-            } else {
-                // Ruxsatlar rad etilgan
-                showErrorDialog("ไม่ได้รับอนุญาตสิทธิ์พื้นที่จัดเก็บ แอปไม่สามารถดาวน์โหลดไฟล์ได้");
-            }
-        }
-    }
-
-    // ðŸ”¹ URL larni tekshirish va yuklashni boshlash
     private void checkUrlsAndStartDownload() {
         long freeMemory = getFreeMemory();
         if (freeMemory < 3000) {
@@ -242,7 +147,7 @@ public class DownloadActivity extends AppCompatActivity {
 
     private long getFreeMemory() {
         try {
-            StatFs statFs = new StatFs(Environment.getExternalStorageDirectory().getAbsolutePath());
+            StatFs statFs = new StatFs(GAME_PATH);
             return (statFs.getAvailableBlocksLong() * statFs.getBlockSizeLong()) / 1048576;
         } catch (Exception unused) {
             return 268435455;

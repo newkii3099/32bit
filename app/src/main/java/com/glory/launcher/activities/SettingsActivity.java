@@ -1,7 +1,6 @@
 package com.glory.launcher.activities;
 
 import android.os.Bundle;
-import android.os.Environment;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -293,19 +292,8 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void syncToSettingsIni(int fpsLimit, boolean fpsCounter, int chatLines, int chatFontSize, int chatWidth) {
         try {
-            File externalDir = getExternalFilesDir(null);
-            File iniFile = null;
-            if (externalDir != null) {
-                iniFile = new File(externalDir, "SAMP/settings.ini");
-            }
-            if (iniFile == null || !iniFile.exists()) {
-                File altFile = new File(Environment.getExternalStorageDirectory(), "Android/data/com.glory.game/files/SAMP/settings.ini");
-                if (altFile.exists()) {
-                    iniFile = altFile;
-                }
-            }
-
-            if (iniFile != null && iniFile.exists()) {
+            File iniFile = new File(com.glory.Config.GAME_PATH, "SAMP/settings.ini");
+            if (iniFile.isFile()) {
                 List<String> lines = new ArrayList<>();
                 boolean foundHudType = false;
                 boolean isClassic = "classic".equalsIgnoreCase(selectedHud);

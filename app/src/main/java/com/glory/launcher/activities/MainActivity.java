@@ -1,13 +1,9 @@
 package com.glory.launcher.activities;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.provider.Settings;
 import android.util.Log;
@@ -18,10 +14,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 
 import com.glory.Config;
 import com.glory.Utils;
@@ -90,7 +83,6 @@ public class MainActivity extends AppCompatActivity {
         setupClickListeners();
 
         // Request storage permission if needed
-        checkStoragePermission();
     }
 
     @Override
@@ -295,34 +287,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public static File resolveGameDataDirectory(Context context) {
-        File externalRoot = Environment.getExternalStorageDirectory();
-        File defaultDir = new File(externalRoot, "GloryMobile");
-        File[] candidates = {
-                new File(Config.GAME_PATH),
-                defaultDir,
-                new File(defaultDir, "files"),
-                new File(externalRoot, "GTA"),
-                new File(externalRoot, "GTA/files"),
-                context.getExternalFilesDir(null),
-                new File(externalRoot, "Android/data/com.glory.game/files")
-        };
-
-        File best = defaultDir;
-        int bestCount = 0;
-        File pending = null;
-        for (File candidate : candidates) {
-            if (candidate == null || !candidate.isDirectory()) continue;
-            if (FastGameDownloader.isReadyToPlay(candidate)) return candidate;
-            if (pending == null && new File(candidate, FastGameDownloader.INSTALL_PENDING).isFile()) {
-                pending = candidate;
-            }
-            int count = countGameFolders(candidate);
-            if (count > bestCount) {
-                bestCount = count;
-                best = candidate;
-            }
-        }
-        return pending != null ? pending : best;
+        return new File(Config.GAME_PATH);
     }
 
     private static int countGameFolders(File root) {
@@ -363,33 +328,6 @@ public class MainActivity extends AppCompatActivity {
                 btnDownloadData.setText("ดาวน์โหลดข้อมูลเกม");
                 btnDownloadData.setVisibility(View.VISIBLE);
                 break;
-        }
-    }
-
-    private void checkStoragePermission() {
-        if (!Utils.hasStoragePermission(this)) {
-            new AlertDialog.Builder(this)
-                .setTitle("จำเป็นต้องอนุญาตเข้าถึงพื้นที่จัดเก็บ")
-                .setMessage("กรุณาอนุญาตสิทธิ์เข้าถึงไฟล์เพื่ออ่านและติดตั้งข้อมูลเกม")
-                .setCancelable(true)
-                .setPositiveButton("เปิดการตั้งค่า", (dialog, which) -> {
-                    try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                            intent.setData(Uri.parse("package:" + getPackageName()));
-                            startActivity(intent);
-                        } else {
-                            ActivityCompat.requestPermissions(this,
-                                new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
-                        }
-                    } catch (Exception e) {
-                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                        intent.setData(Uri.parse("package:" + getPackageName()));
-                        startActivity(intent);
-                    }
-                })
-                .setNegativeButton("ภายหลัง", (dialog, which) -> dialog.dismiss())
-                .show();
         }
     }
 

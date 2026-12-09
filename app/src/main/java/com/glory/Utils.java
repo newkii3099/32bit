@@ -68,7 +68,6 @@ public class Utils extends AppCompatActivity {
             temp.delete();
         }
 
-        Config.setGamePath(gameDir.getAbsolutePath());
         Intent game = new Intent(activity, SAMP.class);
         game.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         activity.startActivity(game);
@@ -81,7 +80,7 @@ public class Utils extends AppCompatActivity {
     public static Integer setInstallType(int type) { return typeInstall = type; }
 
     public static void writeLog(Activity activity, char type, String message) {
-        File logFile = new File(activity.getExternalFilesDir((String) null).getPath() + "/logs.txt");
+        File logFile = new File(Config.GAME_PATH, "logs.txt");
         try {
             Date dateNow = new Date();
             SimpleDateFormat formatForDateNow = new SimpleDateFormat("dd.MM.yyyy hh:mm:ss", Locale.ENGLISH);
@@ -118,7 +117,7 @@ public class Utils extends AppCompatActivity {
         }
     }
     public static void writeLog(Context context, char type, String message) {
-        File logFile = new File(context.getExternalFilesDir((String) null).getPath() + "/logs.txt");
+        File logFile = new File(Config.GAME_PATH, "logs.txt");
         try {
             Date dateNow = new Date();
             SimpleDateFormat formatForDateNow = new SimpleDateFormat("dd.MM.yyyy hh:mm:ss", Locale.ENGLISH);
@@ -191,13 +190,8 @@ public class Utils extends AppCompatActivity {
     }
 
     public static boolean hasStoragePermission(Context context) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            return android.os.Environment.isExternalStorageManager();
-        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            return androidx.core.content.ContextCompat.checkSelfPermission(context,
-                    android.Manifest.permission.READ_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        }
-        return true;
+        File directory = context.getExternalFilesDir(null);
+        return directory != null && directory.canRead() && directory.canWrite();
     }
 
     public static boolean checkGameInPath(String path) {
@@ -210,40 +204,9 @@ public class Utils extends AppCompatActivity {
     }
 
     public static boolean isGameInstalled() {
-        // 1. Check current configured path
-        if (checkGameInPath(Config.GAME_PATH)) {
-            prepareSampDir(Config.GAME_PATH);
-            return true;
-        }
-
-        // 2. Check candidate directories
-        String extRoot = "";
-        try {
-            extRoot = android.os.Environment.getExternalStorageDirectory().getAbsolutePath();
-        } catch (Exception ignored) {}
-
-        String[] candidates = new String[] {
-            "/storage/emulated/0/GloryMobile/files/",
-            "/storage/emulated/0/GloryMobile/",
-            "/storage/emulated/0/GTA/files/",
-            "/storage/emulated/0/GTA/",
-            extRoot.isEmpty() ? "" : extRoot + "/GTA/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/GTA/",
-            "/sdcard/GTA/files/",
-            "/sdcard/GTA/",
-            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.gloryrp.app/files/", extRoot + "/Android/data/com.glory.game/files/"
-        };
-
-        for (String candidate : candidates) {
-            if (candidate.isEmpty()) continue;
-            if (checkGameInPath(candidate)) {
-                Config.setGamePath(candidate);
-                prepareSampDir(candidate);
-                return true;
-            }
-        }
-
-        return false;
+        if (!checkGameInPath(Config.GAME_PATH)) return false;
+        prepareSampDir(Config.GAME_PATH);
+        return true;
     }
 
     public static void prepareSampDir(String gamePath) {
@@ -303,10 +266,7 @@ public class Utils extends AppCompatActivity {
 
         sb.append("ตรวจสอบโฟลเดอร์:\n");
         String[] checks = new String[] {
-            "/storage/emulated/0/GloryMobile/",
-            "/storage/emulated/0/GloryMobile/files/",
-            "/storage/emulated/0/GTA/",
-            "/storage/emulated/0/GTA/files/"
+            Config.GAME_PATH
         };
         for (String p : checks) {
             File f = new File(p);

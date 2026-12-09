@@ -1,76 +1,38 @@
 package com.glory.launcher.activities;
 
-import android.Manifest;
 import android.content.Intent;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
-import android.provider.Settings;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.fragment.app.FragmentTransaction;
 
 import com.glory.App;
 import com.glory.Utils;
-import com.glory.game.BuildConfig;
 import com.glory.game.R;
 import com.glory.launcher.Preferences;
-import com.glory.launcher.fragments.UpdateClient;
 import com.glory.launcher.network.ApiService;
 import com.glory.launcher.network.Links;
 import com.glory.launcher.network.Server;
 import com.glory.launcher.network.Story;
-import com.google.firebase.messaging.FirebaseMessaging;
 import com.liulishuo.filedownloader.FileDownloader;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import es.dmoral.toasty.Toasty;
-import pub.devrel.easypermissions.EasyPermissions;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class SplashActivity extends AppCompatActivity implements EasyPermissions.PermissionCallbacks {
-    // permissions
-    private static final int MAIN_PERMISSIONS_REQUEST_CODE = 300;
+public class SplashActivity extends AppCompatActivity {
     private Handler handler;
     private boolean launcherStarted;
-    String[] main_permissions = {
-            Manifest.permission.WRITE_EXTERNAL_STORAGE,
-            Manifest.permission.READ_EXTERNAL_STORAGE,
-            Manifest.permission.RECORD_AUDIO
-    };
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
         handler = new Handler();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (Environment.isExternalStorageManager()) {
-                Utils.writeLog(this, 'i', "app sucessfully started!");
-                Init();
-            } else {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                Uri uri = Uri.fromParts("package", getPackageName(), null);
-                intent.setData(uri);
-                startActivityForResult(intent, MAIN_PERMISSIONS_REQUEST_CODE);
-            }
-        } else {
-            if (EasyPermissions.hasPermissions(this, main_permissions)) {
-                Utils.writeLog(this, 'i', "app sucessfully started!");
-                Init();
-            } else {
-                Utils.writeLog(this, 'i', "app not have full permissions!!!");
-                EasyPermissions.requestPermissions(this,
-                "แอปพลิเคชันต้องการสิทธิ์ในการบันทึกข้อมูลลงพื้นที่จัดเก็บ",
-                        MAIN_PERMISSIONS_REQUEST_CODE, main_permissions);
-            }
-        }
+        Utils.writeLog(this, 'i', "app sucessfully started!");
+        Init();
     }
     private void Init()
     {
@@ -188,38 +150,4 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
         }, 1000);
     }
 
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        EasyPermissions.onRequestPermissionsResult(requestCode, permissions, grantResults, this);
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == MAIN_PERMISSIONS_REQUEST_CODE) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                if (Environment.isExternalStorageManager()) {
-                    Init();
-                } else {
-                    finish();
-                }
-            }
-        }
-    }
-
-    public void onPermissionsGranted(int requestCode, List<String> list) {
-        if (requestCode == MAIN_PERMISSIONS_REQUEST_CODE
-                && Utils.hasStoragePermission(this)) {
-            Init();
-        }
-    }
-    public void onPermissionsDenied(int requestCode, List<String> list) {
-        if (requestCode == MAIN_PERMISSIONS_REQUEST_CODE) {
-            if (Utils.hasStoragePermission(this)) {
-                Init();
-            } else {
-                Utils.writeLog(SplashActivity.this, 'i', "การขออนุญาตสิทธิ์ไม่สำเร็จ");
-            }
-        }
-    }
 }

@@ -54,11 +54,7 @@ public class DiagDialog extends Dialog {
     private TextView logTextView;
 
     public static String getGameDirectory() {
-        File f1 = new File("/storage/emulated/0/GloryMobile/");
-        if (f1.exists()) return f1.getAbsolutePath();
-        File f2 = new File("/sdcard/GloryMobile/");
-        if (f2.exists()) return f2.getAbsolutePath();
-        return "/storage/emulated/0/GloryMobile/";
+        return com.glory.Config.GAME_PATH;
     }
 
     public DiagDialog(@NonNull Context context) {

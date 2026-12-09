@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import androidx.appcompat.app.AppCompatActivity;
 import com.glory.game.R;
@@ -33,10 +32,6 @@ public class LoadGameActivity extends AppCompatActivity {
     private FirebaseAnalytics mFirebaseAnalytics;
 
     private static final String CACHE_URL = "https://www.dropbox.com/scl/fi/u8y9e01rnrngvpl6bw0s4/cache.zip?rlkey=kz6qoesrulpwsr8jmegqkim9r&st=hps2dq1o&dl=1";
-    private static final String CACHE_ZIP_PATH = Environment.getExternalStorageDirectory() + "/Android/data/com.glory.game/cache.zip";
-    private static final String EXTRACT_DIR = Environment.getExternalStorageDirectory() + "/Android/data/com.glory.game/";
-    private static final String VERSION_DIR = Environment.getExternalStorageDirectory() + "/Android/data/com.glory.game/files/";
-    private static final String VERSION_FILE = VERSION_DIR + "version.txt";
     private static final String VERSION = "ver: 1.0.0";
 
     private static final long MEGABYTE = 1024 * 1024;
@@ -279,6 +274,8 @@ public class LoadGameActivity extends AppCompatActivity {
     }
 
     private class CacheInstallTask extends AsyncTask<Void, Object, Boolean> {
+        private final File gameDirectory = new File(com.glory.Config.GAME_PATH);
+        private final File cacheZip = new File(gameDirectory, "cache.zip");
         private String errorMessage = "";
         private long totalBytes = 0;
         private long downloadedBytes = 0;
@@ -288,9 +285,9 @@ public class LoadGameActivity extends AppCompatActivity {
             try {
                 publishProgress(0, 0L, 0L);
 
-                File extractDir = new File(EXTRACT_DIR);
-                if (!extractDir.exists()) {
-                    extractDir.mkdirs();
+                if (!gameDirectory.isDirectory() && !gameDirectory.mkdirs()) {
+                    errorMessage = "Game directory is unavailable";
+                    return false;
                 }
 
                 if (!downloadCacheZip()) {
@@ -299,13 +296,13 @@ public class LoadGameActivity extends AppCompatActivity {
                 }
 
                 publishProgress(70, totalBytes, totalBytes);
-                if (!extractZip(CACHE_ZIP_PATH, EXTRACT_DIR)) {
+                if (!extractZip()) {
                     errorMessage = "Extraction failed";
                     return false;
                 }
 
                 publishProgress(95, totalBytes, totalBytes);
-                new File(CACHE_ZIP_PATH).delete();
+                cacheZip.delete();
 
                 publishProgress(98, totalBytes, totalBytes);
                 if (!createVersionFile()) {
@@ -344,7 +341,7 @@ public class LoadGameActivity extends AppCompatActivity {
                 publishProgress(0, 0L, totalBytes);
 
                 InputStream input = connection.getInputStream();
-                OutputStream output = new FileOutputStream(CACHE_ZIP_PATH);
+                OutputStream output = new FileOutputStream(cacheZip);
 
                 byte[] data = new byte[4096];
                 long total = 0;
@@ -376,9 +373,9 @@ public class LoadGameActivity extends AppCompatActivity {
             }
         }
 
-        private boolean extractZip(String zipFile, String extractTo) {
+        private boolean extractZip() {
             try {
-                FileInputStream fis = new FileInputStream(zipFile);
+                FileInputStream fis = new FileInputStream(cacheZip);
                 ZipInputStream zis = new ZipInputStream(new BufferedInputStream(fis));
                 ZipEntry entry;
 
@@ -387,15 +384,24 @@ public class LoadGameActivity extends AppCompatActivity {
                 int totalEntries = 0;
                 int processedEntries = 0;
 
-                ZipInputStream counterZis = new ZipInputStream(new FileInputStream(zipFile));
+                ZipInputStream counterZis = new ZipInputStream(new FileInputStream(cacheZip));
                 while (counterZis.getNextEntry() != null) {
                     totalEntries++;
                 }
                 counterZis.close();
 
+                String gamePathPrefix = gameDirectory.getCanonicalPath() + File.separator;
                 while ((entry = zis.getNextEntry()) != null) {
                     String entryName = entry.getName();
-                    File entryFile = new File(extractTo + entryName);
+                    if (entryName.startsWith("files/")) {
+                        entryName = entryName.substring("files/".length());
+                    }
+                    if (entryName.isEmpty() && entry.isDirectory()) continue;
+                    File entryFile = new File(gameDirectory, entryName);
+                    if (!entryFile.getCanonicalPath().startsWith(gamePathPrefix)) {
+                        errorMessage = "Invalid archive entry";
+                        return false;
+                    }
 
                     if (entry.isDirectory()) {
                         entryFile.mkdirs();
@@ -436,7 +442,7 @@ public class LoadGameActivity extends AppCompatActivity {
 
         private boolean createVersionFile() {
             try {
-                File versionFile = new File(VERSION_FILE);
+                File versionFile = new File(gameDirectory, "version.txt");
                 FileWriter writer = new FileWriter(versionFile);
                 writer.write(VERSION);
                 writer.flush();
