@@ -1,3 +1,4 @@
+#include <cstdarg>
 #include <cerrno>
 #include <dirent.h>
 #include <string>
@@ -3364,6 +3365,43 @@ struct stFile
 
 
 
+static thread_local int trainStationsRemaining = -1;
+static void (*ReadTrainTrack)(char*, void**, int*, float*, int);
+
+static void ReadTrainTrackHook(char* path, void** nodes, int* count, float* length, int track)
+{
+    const int previousLimit = trainStationsRemaining;
+    // The engine station array contains six entries for the main track.
+    trainStationsRemaining = track == 0 ? 6 : -1;
+    ReadTrainTrack(path, nodes, count, length, track);
+    trainStationsRemaining = previousLimit;
+}
+
+static int ScanGameFile(const char* input, const char* format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    int fields;
+    if (trainStationsRemaining >= 0 && strcmp(format, "%f %f %f %d") == 0) {
+        float* x = va_arg(args, float*);
+        float* y = va_arg(args, float*);
+        float* z = va_arg(args, float*);
+        int* station = va_arg(args, int*);
+        // The game's line buffer can retain characters from the preceding row.
+        *station = 0;
+        fields = sscanf(input, "%f %f %f %1d", x, y, z, station);
+        if (fields == 4 && *station == 1 && trainStationsRemaining > 0) {
+            --trainStationsRemaining;
+        } else {
+            *station = 0;
+        }
+    } else {
+        fields = vsscanf(input, format, args);
+    }
+    va_end(args);
+    return fields;
+}
+
 static const char* gameStorageRoot = nullptr;
 
 static FILE* OpenGameFile(const char* path, const char* mode)
@@ -4565,6 +4603,9 @@ void InstallSpecialHooks()
     gameStorageRoot = reinterpret_cast<const char*>(CHook::getSym("StorageRootBuffer"));
     // libGTASA fopen import for the bundled ARM32 and ARM64 libraries.
     CHook::InstallPLT(g_libGTASA + (VER_x32 ? 0x672E9C : 0x844F58), &OpenGameFile);
+    CHook::InstallPLT(g_libGTASA + (VER_x32 ? 0x66F7C4 : 0x83F698), &ScanGameFile);
+    CHook::InlineHook("_ZN6CTrain25ReadAndInterpretTrackFileEPcPP10CTrainNodePiPfi",
+                      &ReadTrainTrackHook, &ReadTrainTrack);
     CHook::Redirect("_Z7NvFOpenPKcS0_bb", &NvFOpen);
 
 
