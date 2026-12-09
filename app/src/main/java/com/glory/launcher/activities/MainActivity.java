@@ -34,6 +34,7 @@ import com.glory.game.R;
 import com.glory.launcher.network.Links;
 import com.glory.launcher.network.ManifestManager;
 import com.glory.launcher.network.model.LauncherManifest;
+import com.glory.launcher.util.FastGameDownloader;
 import com.glory.launcher.util.GameLaunchHelper;
 import com.glory.launcher.util.NicknameHelper;
 
@@ -179,9 +180,7 @@ public class MainActivity extends AppCompatActivity {
         }
         if (cardGameData != null) {
             cardGameData.setOnClickListener(v -> {
-                if (cachedStatus == GameDataStatus.MISSING || cachedStatus == GameDataStatus.INCOMPLETE) {
-                    startActivity(new Intent(MainActivity.this, DataDownloadActivity.class));
-                }
+                if (cachedStatus != GameDataStatus.COMPLETE) downloadClickListener.onClick(v);
             });
         }
 
@@ -254,7 +253,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onPlayClicked() {
-        GameLaunchHelper.executePlayFlow(this, 1, newNickname -> {
+        GameLaunchHelper.executePlayFlow(this, newNickname -> {
             if (tvNickname != null) tvNickname.setText(newNickname);
         });
     }
@@ -263,7 +262,7 @@ public class MainActivity extends AppCompatActivity {
         dataCheckExecutor.execute(() -> {
             GameDataStatus status = getGameDataStatus();
             cachedStatus = status;
-            cachedIsInterrupted = hasInterruptedInstall(new File(Config.GAME_PATH));
+            cachedIsInterrupted = hasInterruptedInstall(resolveGameDataDirectory(this));
             runOnUiThread(() -> updateGameDataStatusUI(status, cachedIsInterrupted));
         });
     }
@@ -274,6 +273,7 @@ public class MainActivity extends AppCompatActivity {
 
     public static boolean hasInterruptedInstall(File gameDir) {
         if (gameDir == null || !gameDir.exists()) return false;
+        if (new File(gameDir, FastGameDownloader.INSTALL_PENDING).exists()) return true;
         File tmpDir = new File(gameDir, ".glory_tmp");
         if (!tmpDir.exists() || !tmpDir.isDirectory()) return false;
         File[] files = tmpDir.listFiles();
@@ -288,86 +288,50 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public static GameDataStatus evaluateGameDataStatus(Context context) {
-        String extRoot = "";
-        try {
-            File ext = Environment.getExternalStorageDirectory();
-            if (ext != null) {
-                extRoot = ext.getAbsolutePath();
-            }
-        } catch (Exception ignored) {}
+        File root = resolveGameDataDirectory(context);
+        if (FastGameDownloader.isReadyToPlay(root)) return GameDataStatus.COMPLETE;
+        return countGameFolders(root) > 0 || hasInterruptedInstall(root)
+                ? GameDataStatus.INCOMPLETE : GameDataStatus.MISSING;
+    }
 
-        String[] candidatePaths = new String[] {
-            Config.GAME_PATH,
-            "/storage/emulated/0/GloryMobile/",
-            "/storage/emulated/0/GloryMobile/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/GloryMobile/",
-            extRoot.isEmpty() ? "" : extRoot + "/GloryMobile/files/",
-            "/storage/emulated/0/GTA/",
-            "/storage/emulated/0/GTA/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.gloryrp.app/files/",
-            extRoot.isEmpty() ? "" : extRoot + "/Android/data/com.glory.game/files/"
+    public static File resolveGameDataDirectory(Context context) {
+        File externalRoot = Environment.getExternalStorageDirectory();
+        File defaultDir = new File(externalRoot, "GloryMobile");
+        File[] candidates = {
+                new File(Config.GAME_PATH),
+                defaultDir,
+                new File(defaultDir, "files"),
+                new File(externalRoot, "GTA"),
+                new File(externalRoot, "GTA/files"),
+                context.getExternalFilesDir(null),
+                new File(externalRoot, "Android/data/com.glory.game/files")
         };
 
-        File selectedDir = null;
-        int maxPresentCount = 0;
-        boolean selectedInterrupted = false;
-
-        String[] topFolders = new String[] {"anim", "data", "models", "texdb", "SAMP"};
-
-        for (String p : candidatePaths) {
-            if (p == null || p.isEmpty()) continue;
-            if (!p.endsWith("/")) p += "/";
-            File dir = new File(p);
-            if (!dir.exists() || !dir.isDirectory()) continue;
-
-            int count = 0;
-            for (String folderName : topFolders) {
-                File f = new File(dir, folderName);
-                if (f.exists() && f.isDirectory()) {
-                    String[] list = f.list();
-                    if (list != null && list.length > 0) {
-                        count++;
-                    }
-                }
+        File best = defaultDir;
+        int bestCount = 0;
+        File pending = null;
+        for (File candidate : candidates) {
+            if (candidate == null || !candidate.isDirectory()) continue;
+            if (FastGameDownloader.isReadyToPlay(candidate)) return candidate;
+            if (pending == null && new File(candidate, FastGameDownloader.INSTALL_PENDING).isFile()) {
+                pending = candidate;
             }
-
-            boolean interrupted = hasInterruptedInstall(dir);
-
-            if (count > maxPresentCount || (count == maxPresentCount && selectedDir == null) || interrupted) {
-                maxPresentCount = count;
-                selectedDir = dir;
-                selectedInterrupted = interrupted;
-                Config.setGamePath(p);
-            }
-
-            if (count == 5) {
-                break;
+            int count = countGameFolders(candidate);
+            if (count > bestCount) {
+                bestCount = count;
+                best = candidate;
             }
         }
+        return pending != null ? pending : best;
+    }
 
-        if (selectedDir == null) {
-            File defaultDir = new File(Config.GAME_PATH);
-            if (hasInterruptedInstall(defaultDir)) {
-                return GameDataStatus.INCOMPLETE;
-            }
-            return GameDataStatus.MISSING;
+    private static int countGameFolders(File root) {
+        int count = 0;
+        for (String folder : new String[] {"anim", "data", "models", "texdb", "SAMP"}) {
+            String[] entries = new File(root, folder).list();
+            if (entries != null && entries.length > 0) count++;
         }
-
-        Utils.prepareSampDir(selectedDir.getAbsolutePath());
-
-        if (maxPresentCount == 5) {
-            if (selectedInterrupted) {
-                return GameDataStatus.INCOMPLETE;
-            }
-            return GameDataStatus.COMPLETE;
-        } else if (maxPresentCount > 0) {
-            return GameDataStatus.INCOMPLETE;
-        } else {
-            if (selectedInterrupted) {
-                return GameDataStatus.INCOMPLETE;
-            }
-            return GameDataStatus.MISSING;
-        }
+        return count;
     }
 
     private void updateGameDataStatusUI(GameDataStatus status, boolean isInterrupted) {

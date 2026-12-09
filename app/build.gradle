@@ -4,6 +4,12 @@ plugins {
     id 'com.google.firebase.crashlytics'
 }
 
+def serverHost = providers.gradleProperty("gameServerHost").orElse("gta-irz.com").get()
+def serverPort = providers.gradleProperty("gameServerPort").orElse("7777").get().toInteger()
+if (serverHost.length() > 127 || !(serverHost ==~ /[a-zA-Z0-9.-]+/) || !(serverPort in 1..65535)) {
+    throw new GradleException("Set gameServerHost to a hostname or IPv4 address and gameServerPort to 1–65535")
+}
+
 android {
         signingConfigs {
         ver_debug {
@@ -69,13 +75,22 @@ android {
         applicationId 'com.gloryrp.app'
         minSdk 26
         targetSdk 34
-        versionCode 113
-        versionName "GLORYRP"
+        versionCode 114
+        versionName "1.0.1"
 
         multiDexEnabled true
 
+        buildConfigField "String", "SERVER_HOST", '"' + serverHost + '"'
+        buildConfigField "int", "SERVER_PORT", serverPort.toString()
+
         ndk {
-            abiFilters 'armeabi-v7a'
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+
+        externalNativeBuild {
+            cmake {
+                arguments "-DSAMP_SERVER_HOST=${serverHost}", "-DSAMP_SERVER_PORT=${serverPort}"
+            }
         }
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -83,7 +98,7 @@ android {
 
     packagingOptions {
         jniLibs {
-            excludes += ['META-INF/*']
+            excludes += ['META-INF/*', 'lib/x86/**', 'lib/x86_64/**']
         }
         resources {
             excludes += ['META-INF/*']

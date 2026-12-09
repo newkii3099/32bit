@@ -39,10 +39,10 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
     // permissions
     private static final int MAIN_PERMISSIONS_REQUEST_CODE = 300;
     private Handler handler;
+    private boolean launcherStarted;
     String[] main_permissions = {
             Manifest.permission.WRITE_EXTERNAL_STORAGE,
             Manifest.permission.READ_EXTERNAL_STORAGE,
-            Manifest.permission.MANAGE_EXTERNAL_STORAGE,
             Manifest.permission.RECORD_AUDIO
     };
     @Override
@@ -74,6 +74,8 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
     }
     private void Init()
     {
+        if (launcherStarted) return;
+        launcherStarted = true;
         FileDownloader.setup(this);
         if (!Preferences.getBoolean(this, Preferences.FIRST_START)) {
             Preferences.putBoolean(SplashActivity.this, Preferences.FIRST_START, true);
@@ -206,14 +208,18 @@ public class SplashActivity extends AppCompatActivity implements EasyPermissions
     }
 
     public void onPermissionsGranted(int requestCode, List<String> list) {
-        if(requestCode == MAIN_PERMISSIONS_REQUEST_CODE) {
+        if (requestCode == MAIN_PERMISSIONS_REQUEST_CODE
+                && Utils.hasStoragePermission(this)) {
             Init();
         }
     }
     public void onPermissionsDenied(int requestCode, List<String> list) {
-        if(requestCode == MAIN_PERMISSIONS_REQUEST_CODE) {
-            Utils.writeLog(SplashActivity.this, 'i', "การขออนุญาตสิทธิ์ไม่สำเร็จ");
-            //finish();
+        if (requestCode == MAIN_PERMISSIONS_REQUEST_CODE) {
+            if (Utils.hasStoragePermission(this)) {
+                Init();
+            } else {
+                Utils.writeLog(SplashActivity.this, 'i', "การขออนุญาตสิทธิ์ไม่สำเร็จ");
+            }
         }
     }
 }

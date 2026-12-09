@@ -5,7 +5,8 @@ import android.content.Intent;
 import android.util.Log;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import java.io.File;
+import java.io.IOException;
 
 import com.glory.Utils;
 import com.glory.game.BuildConfig;
@@ -25,24 +26,9 @@ public class GameLaunchHelper {
         void onNicknameUpdated(String newNickname);
     }
 
-    public static void executePlayFlow(Activity activity, int serverId, OnNicknameUpdatedListener nickListener) {
+    public static void executePlayFlow(Activity activity, OnNicknameUpdatedListener nickListener) {
         if (activity == null || activity.isFinishing()) return;
 
-        // 1. Data Gate
-        MainActivity.GameDataStatus status = MainActivity.evaluateGameDataStatus(activity);
-        if (status == MainActivity.GameDataStatus.MISSING) {
-            new AlertDialog.Builder(activity)
-                .setTitle("ไม่พบข้อมูลเกม")
-                .setMessage("กรุณาติดตั้งข้อมูลเกมก่อนเข้าสู่เกม")
-                .setPositiveButton("ดาวน์โหลดข้อมูลเกม", (dialog, which) -> {
-                    activity.startActivity(new Intent(activity, DataDownloadActivity.class));
-                })
-                .setNegativeButton("ยกเลิก", null)
-                .show();
-            return;
-        }
-
-        // 2. Forced Update Gate
         LauncherManifest manifest = ManifestManager.getInstance().getManifest(activity);
         if (manifest != null && manifest.getLauncher() != null) {
             int remoteVerCode = manifest.getLauncher().getVersionCode();
@@ -63,20 +49,30 @@ public class GameLaunchHelper {
             }
         }
 
-        // 3. Nickname Validation Gate
         String nickname = NicknameHelper.getNickname(activity);
-        NicknameHelper.ValidationResult val = NicknameHelper.validateNickname(activity, nickname);
-        if (!val.isValid) {
-            Toasty.warning(activity, val.errorMessage, Toast.LENGTH_LONG).show();
+        if (!NicknameHelper.validateNickname(activity, nickname).isValid) {
             NicknameHelper.showEditNicknameDialog(activity, newNickname -> {
-                if (nickListener != null) {
-                    nickListener.onNicknameUpdated(newNickname);
-                }
+                if (nickListener != null) nickListener.onNicknameUpdated(newNickname);
+                executePlayFlow(activity, nickListener);
             });
             return;
         }
 
-        // 4. Handle Server Play (writes server & nickname to settings.ini and launches)
-        Utils.handleServerPlay(activity, activity, serverId);
+        File gameDir = MainActivity.resolveGameDataDirectory(activity);
+        if (!FastGameDownloader.isReadyToPlay(gameDir)) {
+            Intent download = new Intent(activity, DataDownloadActivity.class);
+            download.putExtra(DataDownloadActivity.EXTRA_LAUNCH_AFTER_DOWNLOAD, true);
+            activity.startActivity(download);
+            return;
+        }
+
+        try {
+            Utils.launchGame(activity, gameDir, nickname.trim());
+            if (activity instanceof DataDownloadActivity) activity.finish();
+        } catch (IOException e) {
+            Log.e(TAG, "Could not save player settings", e);
+            Toasty.error(activity, "บันทึกการตั้งค่าเกมไม่ได้ กรุณาตรวจสอบสิทธิ์พื้นที่จัดเก็บ",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 }

@@ -97,17 +97,6 @@
             android:resizeableActivity="false" />
 
         <activity
-            android:name="com.glory.launcher.activities.ChooseServerActivity"
-            android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar.FullScreen"
-            android:windowSoftInputMode="adjustNothing"
-            android:exported="false"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode|screenLayout|smallestScreenSize|density"
-            android:resizeableActivity="false" />
-
-
-
-        <activity
             android:name="com.glory.game.SAMP"
             android:screenOrientation="sensorLandscape"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar.FullScreen"

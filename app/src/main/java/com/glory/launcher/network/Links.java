@@ -7,6 +7,8 @@ public class Links {
 
     // Global Project URLs & Config
     public static final String MANIFEST_URL = "https://example.com/launcher/manifest.json";
+    public static final String GAME_FILES_MANIFEST_URL =
+            "https://pub-ba3bc1ea6a6a477fb843c7d67b4083dc.r2.dev/files.json";
     public static final String TELEGRAM_CHANNEL = "https://t.me/YourChannel";
     public static final String TELEGRAM_GROUP = "https://t.me/YourChannel";
     public static final String TELEGRAM_SUPPORT = "https://t.me/YourChannel";
@@ -17,8 +19,8 @@ public class Links {
     public static final String SITE = "https://example.com";
     public static final String WEBSITE = SITE;
     public static final String FORUM = "https://forum.example.com";
-    public static final String SERVER_IP = "157.254.192.30";
-    public static final int SERVER_PORT = 7777;
+    public static final String SERVER_HOST = BuildConfig.SERVER_HOST;
+    public static final int SERVER_PORT = BuildConfig.SERVER_PORT;
 
     @SerializedName("URL_CLIENT")
     private String URL_CLIENT;

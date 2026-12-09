@@ -65,6 +65,8 @@ add_library(libopus STATIC IMPORTED)
 set_target_properties(libopus PROPERTIES IMPORTED_LOCATION ${CMAKE_CURRENT_SOURCE_DIR}/vendor/opus/libopus.a)
 
 add_library(multiplayer SHARED ${SOURCES})
+target_compile_definitions(multiplayer PRIVATE
+        SAMP_SERVER_HOST="${SAMP_SERVER_HOST}" SAMP_SERVER_PORT=${SAMP_SERVER_PORT})
 target_link_libraries(multiplayer log EGL GLESv3 opus shadowhook::shadowhook ${CMAKE_CURRENT_SOURCE_DIR}/vendor/bass/libs/${ANDROID_ABI}/libbass.so)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -w -s -g -fvisibility=hidden -pthread -Wall -O3 -fexceptions")

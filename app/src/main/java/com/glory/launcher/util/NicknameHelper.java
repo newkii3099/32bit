@@ -5,7 +5,6 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -15,20 +14,17 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.glory.Config;
-import com.glory.Utils;
 import com.glory.game.R;
 import com.glory.launcher.Preferences;
 
-import org.ini4j.Wini;
 
-import java.io.File;
-import java.io.IOException;
+
+import java.nio.charset.StandardCharsets;
 
 import es.dmoral.toasty.Toasty;
 
 /**
- * Helper class for player nickname management (validation, saving to SharedPreferences and settings.ini, and dialog editing).
+ * Stores and edits the launcher nickname. The game settings are written at launch.
  */
 public class NicknameHelper {
 
@@ -54,74 +50,25 @@ public class NicknameHelper {
         return Preferences.getString(context, Preferences.NICKNAME, "");
     }
 
-    /**
-     * Validate nickname according to SA-MP standard rules:
-     * - Must not be empty
-     * - Must contain an underscore '_'
-     * - Must have at least 4 characters
-     * - Must have at most 20 characters
-     */
     public static ValidationResult validateNickname(Context context, String nickname) {
-        if (context == null) {
-            return new ValidationResult(false, "Invalid context");
-        }
-
-        if (TextUtils.isEmpty(nickname) || nickname.trim().isEmpty()) {
+        String trimmed = nickname == null ? "" : nickname.trim();
+        if (trimmed.isEmpty()) {
             return new ValidationResult(false, context.getString(R.string.enterNik));
         }
-
-        String trimmed = nickname.trim();
-
-        if (trimmed.length() < 4) {
-            return new ValidationResult(false, context.getString(R.string.minLengthNik));
+        if (trimmed.codePointCount(0, trimmed.length()) < 3
+                || trimmed.getBytes(StandardCharsets.UTF_8).length > 24) {
+            return new ValidationResult(false, "ชื่อต้องมีอย่างน้อย 3 ตัวอักษรและไม่เกิน 24 ไบต์");
         }
-
-        if (!trimmed.contains("_")) {
-            return new ValidationResult(false, context.getString(R.string.mustContains_));
+        for (int i = 0; i < trimmed.length(); i++) {
+            if (Character.isISOControl(trimmed.charAt(i))) {
+                return new ValidationResult(false, "ชื่อตัวละครมีอักขระที่ใช้ไม่ได้");
+            }
         }
-
-        if (trimmed.length() > 24) {
-            return new ValidationResult(false, "ชื่อตัวละครต้องยาวไม่เกิน 24 ตัวอักษร");
-        }
-
         return new ValidationResult(true, null);
     }
 
-    /**
-     * Save nickname to SharedPreferences and settings.ini.
-     */
-    public static boolean saveNickname(Context context, String rawNickname) {
-        if (context == null || rawNickname == null) return false;
-        String nickname = rawNickname.trim();
-
-        // 1. Save to SharedPreferences
-        Preferences.putString(context, Preferences.NICKNAME, nickname);
-
-        // 2. Save to SAMP/settings.ini
-        try {
-            File settingsFile = new File(Config.GAME_PATH + "SAMP/settings.ini");
-            if (settingsFile.exists()) {
-                Wini wini = new Wini(settingsFile);
-                wini.put("client", "name", nickname);
-                wini.store();
-                Utils.writeLog(context, 'i', "Nickname saved to settings.ini: " + nickname);
-            } else {
-                // If directory exists, create file
-                File sampDir = settingsFile.getParentFile();
-                if (sampDir != null && sampDir.exists()) {
-                    settingsFile.createNewFile();
-                    Wini wini = new Wini(settingsFile);
-                    wini.put("client", "name", nickname);
-                    wini.store();
-                } else {
-                    Utils.writeLog(context, 'w', "SAMP dir not found for settings.ini");
-                }
-            }
-            return true;
-        } catch (IOException e) {
-            Utils.writeLog(context, 'e', "Failed to write nickname to settings.ini: " + e.getMessage());
-            return false;
-        }
+    public static void saveNickname(Context context, String nickname) {
+        Preferences.putString(context, Preferences.NICKNAME, nickname.trim());
     }
 
     /**
@@ -147,7 +94,7 @@ public class NicknameHelper {
         layout.addView(title);
 
         TextView subtitle = new TextView(activity);
-        subtitle.setText("กรอกชื่อในรูปแบบ Name_Family");
+        subtitle.setText("กรอกชื่อตัวละครที่จะใช้เข้าเกม");
         subtitle.setTextSize(13);
         subtitle.setTextColor(Color.parseColor("#B3B0C8"));
         subtitle.setGravity(Gravity.CENTER);
@@ -156,7 +103,7 @@ public class NicknameHelper {
 
         EditText input = new EditText(activity);
         input.setText(getNickname(activity));
-        input.setHint("ตัวอย่าง: Somchai_Dee");
+        input.setHint("ชื่อตัวละคร");
         input.setHintTextColor(Color.parseColor("#7A7395"));
         input.setTextColor(Color.WHITE);
         input.setTextSize(15);

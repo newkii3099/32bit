@@ -4,8 +4,8 @@
 
 struct Glory
 {
-    std::string szHost = "157.254.192.30";
-    int iPort = 7777;
+    std::string szHost = SAMP_SERVER_HOST;
+    int iPort = SAMP_SERVER_PORT;
 };
 
 inline Glory GetGlory()

@@ -9,8 +9,6 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.view.Window;
@@ -29,6 +27,8 @@ import com.glory.game.R;
 import com.glory.game.SAMP;
 import com.glory.game.ui.LoadingScreen;
 import com.glory.launcher.api.API;
+import com.glory.launcher.util.GameLaunchHelper;
+import com.glory.launcher.util.NicknameHelper;
 import com.google.firebase.analytics.FirebaseAnalytics;
 
 import org.ini4j.Wini;
@@ -45,7 +45,6 @@ public class HomeActivity extends AppCompatActivity {
     private ConstraintLayout donateButton, logButton, playButton;
     private ImageView telegramButton, vkButton, webButton;
 
-    private Wini mWini = null;
     private LoadingScreen loadingScreen;
 
     private boolean isHudShown = false;
@@ -81,7 +80,6 @@ public class HomeActivity extends AppCompatActivity {
                 checkHudStatus();
             }
 
-            checkCacheOnStart();
 
             Log.d(TAG, "onCreate completed successfully");
 
@@ -207,35 +205,6 @@ public class HomeActivity extends AppCompatActivity {
         }
     }
 
-    private void checkCacheOnStart() {
-        try {
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (!isCacheInstalled()) {
-                        startCacheInstallation(false);
-                    }
-                }
-            }, 1500);
-        } catch (Exception e) {
-            Log.e(TAG, "Error in checkCacheOnStart: " + e.getMessage());
-        }
-    }
-
-    private void startCacheInstallation(boolean isReinstall) {
-        try {
-            trackCacheInstallStarted();
-            Intent installIntent = new Intent(HomeActivity.this, LoadGameActivity.class);
-            installIntent.putExtra("is_reinstall", isReinstall);
-            startActivity(installIntent);
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            finish();
-        } catch (Exception e) {
-            Log.e(TAG, "Error in startCacheInstallation: " + e.getMessage());
-            Toast.makeText(this, "ไม่สามารถเริ่มติดตั้งแคชเกมได้", Toast.LENGTH_SHORT).show();
-        }
-    }
-
     public void onHudShown() {
         Log.d(TAG, "HUD shown callback received");
         isHudShown = true;
@@ -353,107 +322,22 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void loadNickname() {
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
+        String nickname = NicknameHelper.getNickname(this);
+        if (nickname.isEmpty()) {
+            File settings = new File(MainActivity.resolveGameDataDirectory(this), "SAMP/settings.ini");
+            if (settings.isFile()) {
                 try {
-                    File externalDir = getExternalFilesDir(null);
-                    if (externalDir == null) {
-                        Log.e(TAG, "External files directory is null");
-                        return;
-                    }
-
-                    File file = new File(externalDir, "SAMP/settings.ini");
-                    if (file.exists()) {
-                        mWini = new Wini(file);
-                        String nickname = mWini.get("client", "name");
-                        if (nickname != null && !nickname.isEmpty()) {
-                            runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    nicknameEditText.setText(nickname);
-                                }
-                            });
-                        }
-                    }
+                    nickname = new Wini(settings).get("client", "name");
                 } catch (IOException e) {
-                    Log.e(TAG, "Error loading nickname: " + e.getMessage());
-                } catch (Exception e) {
-                    Log.e(TAG, "Error accessing file: " + e.getMessage());
+                    Log.w(TAG, "Could not load saved nickname", e);
                 }
             }
-        }).start();
-
-        try {
-            nicknameEditText.addTextChangedListener(new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    saveNickname(s.toString());
-                }
-            });
-        } catch (Exception e) {
-            Log.e(TAG, "Error setting text watcher: " + e.getMessage());
         }
-    }
-
-    private void saveNickname(String nickname) {
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    File externalDir = getExternalFilesDir(null);
-                    if (externalDir == null) {
-                        Log.e(TAG, "External files directory is null");
-                        return;
-                    }
-
-                    File sampDir = new File(externalDir, "SAMP");
-                    if (!sampDir.exists()) {
-                        sampDir.mkdirs();
-                    }
-
-                    File file = new File(sampDir, "settings.ini");
-                    if (mWini == null) {
-                        mWini = new Wini(file);
-                    }
-                    mWini.put("client", "name", nickname);
-                    mWini.store();
-                    Log.d(TAG, "Nickname saved: " + nickname);
-                } catch (IOException e) {
-                    Log.e(TAG, "Error saving nickname: " + e.getMessage());
-                } catch (Exception e) {
-                    Log.e(TAG, "Error accessing file for save: " + e.getMessage());
-                }
-            }
-        }).start();
+        nicknameEditText.setText(nickname);
     }
 
     private boolean isCacheInstalled() {
-        try {
-            File[] possiblePaths = {
-                    new File(Environment.getExternalStorageDirectory() + "/Android/data/com.glory.game/files/version.txt"),
-                    new File(getExternalFilesDir(null), "version.txt"),
-                    new File(getFilesDir(), "version.txt")
-            };
-
-            for (File file : possiblePaths) {
-                if (file.exists()) {
-                    Log.d(TAG, "Cache found at: " + file.getAbsolutePath());
-                    return true;
-                }
-            }
-
-            return false;
-        } catch (Exception e) {
-            Log.e(TAG, "Error checking cache: " + e.getMessage());
-            return false;
-        }
+        return MainActivity.evaluateGameDataStatus(this) == MainActivity.GameDataStatus.COMPLETE;
     }
 
     private void setupClickListeners() {
@@ -521,42 +405,10 @@ public class HomeActivity extends AppCompatActivity {
             trackButtonClick("play_button");
 
             String nickname = nicknameEditText.getText().toString().trim();
-
-            if (nickname.isEmpty()) {
-                Toast.makeText(HomeActivity.this,
-                        "กรุณากรอก 'ชื่อ' และ 'นามสกุล' (ตัวอย่าง: Somchai_Dee)",
-                        Toast.LENGTH_LONG).show();
-                nicknameEditText.requestFocus();
-                return;
-            }
-
-            if (!nickname.contains("_")) {
-                Toast.makeText(HomeActivity.this,
-                        "ชื่อตัวละครต้องมีเครื่องหมาย '_' คั่น (ตัวอย่าง: Somchai_Dee)",
-                        Toast.LENGTH_LONG).show();
-                nicknameEditText.requestFocus();
-                return;
-            }
-
-            String[] parts = nickname.split("_");
-            if (parts.length < 2 || parts[0].isEmpty() || parts[1].isEmpty()) {
-                Toast.makeText(HomeActivity.this,
-                        "กรุณากรอกทั้งชื่อและนามสกุล (ตัวอย่าง: Somchai_Dee)",
-                        Toast.LENGTH_LONG).show();
-                nicknameEditText.requestFocus();
-                return;
-            }
-
+            NicknameHelper.saveNickname(this, nickname);
             hideKeyboard(this);
-
-            if (!isCacheInstalled()) {
-                startCacheInstallation(false);
-            } else {
-                trackGameLaunch();
-                Intent serverIntent = new Intent(HomeActivity.this, ChooseServerActivity.class);
-                startActivity(serverIntent);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            }
+            trackGameLaunch();
+            GameLaunchHelper.executePlayFlow(this, nicknameEditText::setText);
         } catch (Exception e) {
             Log.e(TAG, "Error in play button click: " + e.getMessage());
             Toast.makeText(this, "เกิดข้อผิดพลาดในการเปิดเกม", Toast.LENGTH_SHORT).show();
@@ -667,22 +519,6 @@ public class HomeActivity extends AppCompatActivity {
         } catch (Exception e) {
             Log.e(TAG, "Error sending log file: " + e.getMessage());
             Toast.makeText(this, "เกิดข้อผิดพลาดในการส่งไฟล์บันทึก", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void trackCacheInstallStarted() {
-        if (mFirebaseAnalytics == null) {
-            Log.w(TAG, "FirebaseAnalytics is null, skipping cache install event");
-            return;
-        }
-
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putString("install_type", "cache_installation");
-            mFirebaseAnalytics.logEvent("install_started", bundle);
-            Log.d(TAG, "Cache install started");
-        } catch (Exception e) {
-            Log.e(TAG, "Error logging install start: " + e.getMessage());
         }
     }
 

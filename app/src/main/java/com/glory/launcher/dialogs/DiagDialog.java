@@ -19,6 +19,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
+import com.glory.game.BuildConfig;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -103,7 +105,7 @@ public class DiagDialog extends Dialog {
         root.addView(symTitle);
 
         TextView symInfo = new TextView(getContext());
-        String infoText = "Version Code: 113 (GLORYRP)\n" +
+        String infoText = "Version Code: " + BuildConfig.VERSION_CODE + " (" + BuildConfig.VERSION_NAME + ")\n" +
                 "Architectures: arm64-v8a, armeabi-v7a\n" +
                 "Symbols Directory: symbols/release/\n" +
                 "Data Dir: " + getGameDirectory();

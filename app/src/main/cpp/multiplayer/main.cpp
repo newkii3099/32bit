@@ -530,18 +530,9 @@ void DoInitStuff()
 
 
 
-        Glory glory = GetGlory();
+        const Glory glory = GetGlory();
         const char* connectHost = glory.szHost.c_str();
-        int connectPort = glory.iPort;
-        if (pSettings && pSettings->Get().szHost[0] != '\0' &&
-            strcmp(pSettings->Get().szHost, "127.0.0.1") != 0 &&
-            strcmp(pSettings->Get().szHost, "play.glory-rp.ir") != 0)
-        {
-            connectHost = pSettings->Get().szHost;
-            if (pSettings->Get().iPort > 0) {
-                connectPort = pSettings->Get().iPort;
-            }
-        }
+        const int connectPort = glory.iPort;
 
         pNetGame = new CNetGame(
 

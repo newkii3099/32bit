@@ -17,7 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.glory.App;
 import com.glory.Utils;
 import com.glory.game.R;
-import com.glory.launcher.activities.ChooseServerActivity;
+import com.glory.launcher.util.GameLaunchHelper;
 import com.glory.launcher.activities.DownloadActivity;
 import com.glory.launcher.fragments.ServersFragment;
 import com.glory.launcher.network.SampQuery;
@@ -96,11 +96,7 @@ public class ServerAdapter extends RecyclerView.Adapter<ServerAdapter.ViewHolder
                 )
             );
 
-            Utils.handleServerPlay(
-                monitoringFragment.getContext(),
-                monitoringFragment.getActivity(),
-                serverList.get(i).getID()
-            );
+            GameLaunchHelper.executePlayFlow(monitoringFragment.getActivity(), null);
         });
     }
 

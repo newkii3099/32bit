@@ -1,17 +1,15 @@
-name: Build SAMP Thai 32-bit APK
+name: Build SAMP Thai APK
 
 on:
   push:
-    branches: [ "main" ]
-    tags: [ "v*" ]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    name: Build 32-bit Release APK (armeabi-v7a)
+    name: Build Release APK (ARM32 and ARM64)
     runs-on: ubuntu-latest
 
     steps:
@@ -36,17 +34,7 @@ jobs:
 
       - name: Setup Release Keystore
         run: |
-          if [ ! -f app/release.jks ]; then
-            keytool -genkey -v -keystore app/release.jks -alias samp32release \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass android -keypass android \
-              -dname "CN=SAMPTH,O=SAMPTH,C=TH"
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add -f app/release.jks
-            git commit -m "Add release keystore [skip ci]" || true
-            git push origin main || true
-          fi
+          test -f app/release.jks
           echo "RELEASE_STORE_FILE=release.jks" >> $GITHUB_ENV
           echo "RELEASE_STORE_PASSWORD=android" >> $GITHUB_ENV
           echo "RELEASE_KEY_ALIAS=samp32release" >> $GITHUB_ENV
@@ -55,7 +43,7 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build 32-bit Release APK
+      - name: Build Release APK
         run: ./gradlew :app:assembleVer_releaseRelease --no-daemon --stacktrace
 
       - name: Verify APK and Prepare Artifacts
@@ -64,12 +52,16 @@ jobs:
           APK_PATH=$(find app/build/outputs/apk/ver_release/release -name "*.apk" | head -n1)
           echo "Built APK: $APK_PATH"
           ls -lh "$APK_PATH"
-          unzip -l "$APK_PATH" | grep "lib/" || true
-          cp "$APK_PATH" release-artifacts/samp-th-32bit-release.apk
+          unzip -Z1 "$APK_PATH" > apk-entries.txt
+          for abi in armeabi-v7a arm64-v8a; do
+            grep -Fx "lib/$abi/libGTASA.so" apk-entries.txt
+            grep -Fx "lib/$abi/libmultiplayer.so" apk-entries.txt
+          done
+          cp "$APK_PATH" release-artifacts/samp-th-arm-release.apk
 
-      - name: Upload 32-bit Release APK
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: samp-th-32bit-release
-          path: release-artifacts/samp-th-32bit-release.apk
+          name: samp-th-arm-release
+          path: release-artifacts/samp-th-arm-release.apk
           retention-days: 30

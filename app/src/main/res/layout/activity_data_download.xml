@@ -127,7 +127,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="ดาวน์โหลด"
+                    android:text="เตรียมไฟล์"
                     android:textColor="#F5A30A"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -201,7 +201,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="แตกไฟล์"
+                    android:text="ดาวน์โหลด"
                     android:textColor="#7A6899"
                     android:textSize="11sp" />
             </LinearLayout>

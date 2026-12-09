@@ -5,6 +5,7 @@ import android.net.ConnectivityManager;
 
 import androidx.multidex.MultiDexApplication;
 
+import com.glory.game.BuildConfig;
 import com.glory.launcher.network.Server;
 import com.glory.launcher.network.ServerListener;
 import com.glory.launcher.network.Story;
@@ -88,7 +89,7 @@ public class App extends MultiDexApplication
 
 	private void setUserProperties() {
 		try {
-			mFirebaseAnalytics.setUserProperty("app_version", "0.8.2.1");
+			mFirebaseAnalytics.setUserProperty("app_version", BuildConfig.VERSION_NAME);
 			mFirebaseAnalytics.setUserProperty("device_architecture", "ARMx64");
 			mFirebaseAnalytics.setUserProperty("build_type", "release");
 			Log.d("GoldParaha", "User properties set successfully");

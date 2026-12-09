@@ -30,8 +30,11 @@ import java.util.Scanner;
 import es.dmoral.toasty.Toasty;
 import org.ini4j.Wini;
 import android.content.Intent;
-import com.glory.launcher.activities.DownloadActivity;
-import com.glory.launcher.activities.ChooseServerActivity;
+import com.glory.game.SAMP;
+import com.glory.launcher.network.Links;
+
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 public class Utils extends AppCompatActivity {
 
@@ -44,68 +47,33 @@ public class Utils extends AppCompatActivity {
     public static Integer INSTALL_TYPE_UPDATE_GAMEFILES = 3;
     public static Integer INSTALL_TYPE_GRAPHICS = 4;
 
-    // 1 - reinstall the game (only files)
-    // 2 - graph (gta_sa.set)
-    public static void handleServerPlay(
-            Context context,
-            Activity activity,
-            int serverId
-    ) {
-        if (!Utils.isGameInstalled()) return;
+    public static void launchGame(Activity activity, File gameDir, String nickname) throws IOException {
+        prepareSampDir(gameDir.getAbsolutePath());
+        File settings = new File(gameDir, "SAMP/settings.ini");
+        Wini config = new Wini(settings);
+        if (!Links.SERVER_HOST.equals(config.get("client", "host"))
+                || !Integer.toString(Links.SERVER_PORT).equals(config.get("client", "port"))) {
+            config.put("client", "password", "");
+        }
+        config.put("client", "host", Links.SERVER_HOST);
+        config.put("client", "port", Links.SERVER_PORT);
+        config.put("client", "name", nickname);
 
-        File gameFiles = new File(Config.GAME_PATH + "data/ver.ini");
-        int TARGET_GAMEFILES_VERSION = 0;
-
-        if (gameFiles.exists()) {
-            try {
-                Wini w = new Wini(gameFiles);
-                TARGET_GAMEFILES_VERSION = Integer.parseInt(
-                        w.get("versions", "gameFilesVersion")
-                );
-            } catch (Exception e) {
-                Utils.writeLog(context, 'e', e.getMessage());
-            }
+        File temp = File.createTempFile("settings-", ".tmp", settings.getParentFile());
+        try {
+            config.store(temp);
+            Files.move(temp.toPath(), settings.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            temp.delete();
         }
 
-        if (App.getInstance().targetGameFilesVersion != null
-                && App.getInstance().targetGameFilesVersion != TARGET_GAMEFILES_VERSION) {
-            App.getInstance().downloadID = App.INSTALL_TYPE_UPDATE_GAMEFILES;
-            context.startActivity(new Intent(context, DownloadActivity.class));
-            activity.finish();
-            return;
-        }
-
-        File settings = new File(Config.GAME_PATH + "SAMP/settings.ini");
-        if (!settings.exists()) {
-            prepareSampDir(Config.GAME_PATH);
-        }
-        if (settings.exists()) {
-            try {
-                Wini w = new Wini(settings);
-                w.put("client", "server", serverId);
-                String nick = com.glory.launcher.util.NicknameHelper.getNickname(context);
-                if (nick != null && !nick.isEmpty()) {
-                    w.put("client", "name", nick);
-                }
-                w.store();
-
-                if (activity instanceof com.glory.launcher.activities.ChooseServerActivity) {
-                    Intent gameIntent = new Intent(context, com.glory.game.SAMP.class);
-                    context.startActivity(gameIntent);
-                    activity.finish();
-                } else {
-                    context.startActivity(
-                            new Intent(context, com.glory.launcher.activities.ChooseServerActivity.class)
-                    );
-                    activity.finish();
-                }
-
-            } catch (IOException e) {
-                Utils.writeLog(context, 'e', e.getMessage());
-            }
-        }
+        Config.setGamePath(gameDir.getAbsolutePath());
+        Intent game = new Intent(activity, SAMP.class);
+        game.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        activity.startActivity(game);
+        activity.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
-
 
     public static boolean getDownloading() { return downloading; }
     public static Integer getInstallType () { return typeInstall; }
@@ -293,8 +261,8 @@ public class Utils extends AppCompatActivity {
                 String iniContent = "[client]\n"
                         + "name=" + nick + "\n"
                         + "server=0\n"
-                        + "host=157.254.192.30\n"
-                        + "port=7777\n"
+                        + "host=" + Links.SERVER_HOST + "\n"
+                        + "port=" + Links.SERVER_PORT + "\n"
                         + "version=0.3.7\n"
                         + "password=\n"
                         + "autoaim=0\n\n"

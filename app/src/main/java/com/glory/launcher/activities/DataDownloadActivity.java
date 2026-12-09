@@ -1,6 +1,5 @@
 package com.glory.launcher.activities;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -13,13 +12,16 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.glory.game.R;
-import com.glory.launcher.network.ManifestManager;
-import com.glory.launcher.network.model.LauncherManifest;
 import com.glory.launcher.services.DataDownloadService;
+import com.glory.launcher.util.GameLaunchHelper;
 import com.glory.launcher.util.PersianUtils;
 
 public class DataDownloadActivity extends AppCompatActivity implements DataDownloadService.DownloadListener {
 
+    public static final String EXTRA_LAUNCH_AFTER_DOWNLOAD = "launchAfterDownload";
+    private static final String STATE_AUTO_LAUNCH = "autoLaunch";
+
+    private boolean autoLaunch;
     private TextView tvProgressPercent;
     private TextView tvProgressBytes;
     private ProgressBar pbDownload;
@@ -53,8 +55,12 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
         initViews();
         setupListeners();
 
-        LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
-        DataDownloadService.start(this, manifest);
+        autoLaunch = savedInstanceState == null
+                ? getIntent().getBooleanExtra(EXTRA_LAUNCH_AFTER_DOWNLOAD, false)
+                : savedInstanceState.getBoolean(STATE_AUTO_LAUNCH);
+        if (savedInstanceState == null || DataDownloadService.isIdle()) {
+            DataDownloadService.start(this);
+        }
     }
 
     private void initViews() {
@@ -103,14 +109,23 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
             layoutActions.setVisibility(View.VISIBLE);
             btnRetry.setVisibility(View.GONE);
             tvStatusMessage.setTextColor(0xFFDFD7EE);
-            LauncherManifest manifest = ManifestManager.getInstance().getManifest(this);
-            DataDownloadService.start(this, manifest);
+            DataDownloadService.start(this);
         });
 
         btnFinish.setOnClickListener(v -> {
-            setResult(RESULT_OK);
-            finish();
+            if (getIntent().getBooleanExtra(EXTRA_LAUNCH_AFTER_DOWNLOAD, false)) {
+                GameLaunchHelper.executePlayFlow(this, null);
+            } else {
+                setResult(RESULT_OK);
+                finish();
+            }
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putBoolean(STATE_AUTO_LAUNCH, autoLaunch);
+        super.onSaveInstanceState(outState);
     }
 
     @Override
@@ -178,6 +193,10 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
             layoutActions.setVisibility(View.GONE);
             btnRetry.setVisibility(View.GONE);
             btnFinish.setVisibility(View.VISIBLE);
+            if (autoLaunch && !isFinishing()) {
+                autoLaunch = false;
+                GameLaunchHelper.executePlayFlow(this, null);
+            }
         });
     }
 
@@ -195,7 +214,6 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
     private void updateSteps(DataDownloadService.DownloadStep step) {
         switch (step) {
             case CHECKING_SPACE:
-            case DOWNLOADING:
                 setStepActive(step1Badge, step1Text);
                 setStepPending(step2Badge, step2Text);
                 setStepPending(step3Badge, step3Text);
@@ -209,7 +227,7 @@ public class DataDownloadActivity extends AppCompatActivity implements DataDownl
                 setStepPending(step4Badge, step4Text);
                 break;
 
-            case EXTRACTING:
+            case DOWNLOADING:
                 setStepDone(step1Badge, step1Text);
                 setStepDone(step2Badge, step2Text);
                 setStepActive(step3Badge, step3Text);

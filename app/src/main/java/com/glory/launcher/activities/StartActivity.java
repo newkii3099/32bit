@@ -1,87 +1,47 @@
 package com.glory.launcher.activities;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.glory.App;
-import com.glory.Utils;
 import com.glory.game.R;
-import com.glory.launcher.Preferences;
+import com.glory.launcher.util.GameLaunchHelper;
+import com.glory.launcher.util.NicknameHelper;
 
 import es.dmoral.toasty.Toasty;
 
-public class StartActivity extends AppCompatActivity
-{
-    Button download;
-    EditText nickName;
-
+public class StartActivity extends AppCompatActivity {
+    @Override
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         setContentView(R.layout.activity_start);
-        download = findViewById(R.id.button_update);
-        nickName = findViewById(R.id.editTextTextPersonName);
+        EditText nickname = findViewById(R.id.editTextTextPersonName);
+        nickname.setText(NicknameHelper.getNickname(this));
 
-        // username enter listener
-        nickName.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH ||
-                    actionId == EditorInfo.IME_ACTION_DONE ||
-                    event.getAction() == KeyEvent.ACTION_DOWN &&
-                            event.getKeyCode() == KeyEvent.KEYCODE_ENTER) {
-                String obj = nickName.getText().toString();
-                if (obj.isEmpty()) {
-                    Toasty.warning(this, getResources().getString(R.string.enterNik), Toast.LENGTH_LONG).show();
-                } else if (!obj.contains("_")) {
-                    Toasty.warning(this, getResources().getString(R.string.mustContains_), Toast.LENGTH_LONG).show();
-                } else if (obj.length() < 4) {
-                    Toasty.warning(this, getResources().getString(R.string.minLengthNik), Toast.LENGTH_LONG).show();
-                } else {
-                    Preferences.putString(this, Preferences.NICKNAME, obj);
-                    if(!com.glory.Utils.isGameInstalled()) {
-                        new android.app.AlertDialog.Builder(StartActivity.this)
-                            .setTitle(getString(R.string.game_files_not_found_title))
-                            .setMessage(getString(R.string.game_files_not_found_desc))
-                            .setCancelable(false)
-                            .setPositiveButton(getString(R.string.dialog_ok), (d, w) -> d.dismiss())
-                            .show();
-                    } else {
-                        startActivity(new android.content.Intent(StartActivity.this, MainActivity.class));
-                        finish();
-                    }
-                }
-            }
-            return false;
+        nickname.setOnEditorActionListener((view, actionId, event) -> {
+            boolean submit = actionId == EditorInfo.IME_ACTION_SEARCH
+                    || actionId == EditorInfo.IME_ACTION_DONE
+                    || (event != null && event.getAction() == KeyEvent.ACTION_DOWN
+                    && event.getKeyCode() == KeyEvent.KEYCODE_ENTER);
+            if (submit) startGame(nickname);
+            return submit;
         });
+        findViewById(R.id.button_update).setOnClickListener(view -> startGame(nickname));
+    }
 
-        // continue button
-        download.setOnClickListener(view -> {
-            String obj = nickName.getText().toString();
-            if (obj.isEmpty()) {
-                Toasty.warning(StartActivity.this, getResources().getString(R.string.enterNik), Toast.LENGTH_LONG).show();
-            } else if (!obj.contains("_")) {
-                Toasty.warning(StartActivity.this, getResources().getString(R.string.mustContains_), Toast.LENGTH_LONG).show();
-            } else if (obj.length() < 4) {
-                Toasty.warning(StartActivity.this, getResources().getString(R.string.minLengthNik), Toast.LENGTH_LONG).show();
-            } else {
-                Preferences.putString(StartActivity.this, Preferences.NICKNAME, obj);
-                if(!Utils.isGameInstalled()) {
-                    new android.app.AlertDialog.Builder(StartActivity.this)
-                        .setTitle(getString(R.string.game_files_not_found_title))
-                        .setMessage(getString(R.string.game_files_not_found_desc))
-                        .setCancelable(false)
-                        .setPositiveButton(getString(R.string.dialog_ok), (d, w) -> d.dismiss())
-                        .show();
-                } else {
-                    startActivity(new android.content.Intent(StartActivity.this, MainActivity.class));
-                    finish();
-                }
-            }
-        });
+    private void startGame(EditText input) {
+        String nickname = input.getText().toString().trim();
+        NicknameHelper.ValidationResult result = NicknameHelper.validateNickname(this, nickname);
+        if (!result.isValid) {
+            Toasty.warning(this, result.errorMessage, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        NicknameHelper.saveNickname(this, nickname);
+        GameLaunchHelper.executePlayFlow(this, input::setText);
     }
 }
