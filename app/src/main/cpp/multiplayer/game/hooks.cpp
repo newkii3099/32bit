@@ -2369,8 +2369,6 @@ int CPad__CycleCameraModeDownJustDown_hook(void* thiz)
 
 #include "game/Pipelines/CustomBuilding/CustomBuildingDNPipeline.h"
 
-#include "COcclusion.h"
-
 #include "RealTimeShadowManager.h"
 
 #include "game/Widgets/WidgetGta.h"
@@ -4485,13 +4483,6 @@ void InjectHooks()
     CMobileMenu::InjectHooks();
 
     CMobileSettings::InjectHooks();
-
-
-
-    CHook::Write(g_libGTASA+(VER_x32 ? 0xA41140 : 0xCE3EE8), &COcclusion::aOccluders);
-
-    CHook::Write(g_libGTASA+(VER_x32 ? 0xA45790:0xCE8538), &COcclusion::NumOccludersOnMap);
-
 }
 
 
