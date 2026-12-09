@@ -373,10 +373,6 @@ void CStreaming::Update() {
     }
     CModelInfo::GetModelInfo(MODEL_MALE01)->m_nRefCount = 999;
 
-    if(CTimer::m_snTimeInMillisecondsNonClipped % 100 == 0)
-        RemoveLeastUsedModel(STREAMING_KEEP_IN_MEMORY);
-
-
     static double previousTime{};
     const double currentTimeInSeconds = CTimer::m_snTimeInMillisecondsNonClipped / 1000.0;
     const double deltaTime = currentTimeInSeconds - previousTime;
