@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.glory.game.R;
+import com.glory.launcher.network.Links;
 import com.glory.launcher.network.Movie;
 import com.glory.launcher.network.MovieAdapter;
 
@@ -38,8 +39,10 @@ public class Faq extends AppCompatActivity {
 
     private void initData() {
         movieList = new ArrayList<>();
-        movieList.add(new Movie("คำถามที่พบบ่อย", "ยินดีต้อนรับสู่ SAMP ภาษาไทย เชื่อมต่อเซิร์ฟเวอร์ได้ที่ 157.254.192.30:7777"));
-          }
+        movieList.add(new Movie("คำถามที่พบบ่อย",
+                "ยินดีต้อนรับสู่ SAMP ภาษาไทย เชื่อมต่อเซิร์ฟเวอร์ได้ที่ "
+                        + Links.SERVER_HOST + ":" + Links.SERVER_PORT));
+    }
 
 
 }
