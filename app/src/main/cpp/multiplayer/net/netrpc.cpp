@@ -188,7 +188,9 @@ void DialogBox(RPCParameters *rpcParams)
 
 	unsigned char * Data = reinterpret_cast<unsigned char *>(rpcParams->input);
 	int iBitLength = rpcParams->numberOfBitsOfData;
-	RakNet::BitStream bsData(Data, (iBitLength / 8) + 1, false);
+	if (!Data || iBitLength < 16) return;
+	RakNet::BitStream bsData(Data, (iBitLength + 7) / 8, false);
+	bsData.SetWriteOffset(iBitLength);
 
 	int16_t wDialogID;
 	uint8_t byteDialogStyle;
@@ -202,8 +204,15 @@ void DialogBox(RPCParameters *rpcParams)
 	memset(szButton2, 0, sizeof(szButton2));
 	memset(szMessage, 0, sizeof(szMessage));
 
-	bsData.Read(wDialogID);
-	bsData.Read(byteDialogStyle);
+	if (!bsData.Read(wDialogID)) return;
+	if (wDialogID < 0)
+	{
+		if (pJavaWrapper) {
+			pJavaWrapper->ShowDialog(0, wDialogID, szTitle, szMessage, szButton1, szButton2);
+		}
+		return;
+	}
+	if (!bsData.Read(byteDialogStyle) || byteDialogStyle > 5) return;
 	// title
 	bsData.Read(byteLength);
 	bsData.Read(szTitle, byteLength);
@@ -223,12 +232,6 @@ void DialogBox(RPCParameters *rpcParams)
 	Log::addParameter("szButton2", szButton2);
 	Log::addParameter("szMessage", szMessage);
 	
-	/*if (wDialogID == 65535 || wDialogID < 0) //Fix Blank Dialog
-	{
-		pNetGame->SendDialogResponse(wDialogID, 1, -1, " ");
-		return;
-	}*/
-
 	DialogStyle style;
 	switch (byteDialogStyle)
 	{
