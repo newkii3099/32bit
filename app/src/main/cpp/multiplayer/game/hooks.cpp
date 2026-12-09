@@ -2703,6 +2703,8 @@ static inline bool IsValidAddress(uintptr_t addr)
 
     } else {
 
+        // Android tags heap pointers in the top byte on ARM64.
+        addr &= 0x00FFFFFFFFFFFFFFULL;
         return (addr >= 0x1000 && addr <= 0x00007FFFFFFFFFFFULL);
 
     }
@@ -2821,7 +2823,7 @@ static inline bool CheckResEntryValid(RwResEntry* resEntry, uint32_t flags)
 
                 uintptr_t validate = *(uintptr_t*)(mesh + 0x48);
 
-                if (!validate || validate < 0x1000 || validate > 0x00007FFFFFFFFFFFULL) {
+                if (!IsValidAddress(validate)) {
 
                     *(uintptr_t*)(mesh + 0x48) = (uintptr_t)&s_SafeDefaultMaterial;
 
@@ -2833,7 +2835,7 @@ static inline bool CheckResEntryValid(RwResEntry* resEntry, uint32_t flags)
 
                     uintptr_t* v4 = *(uintptr_t**)validate;
 
-                    if (!v4 || (uintptr_t)v4 < 0x1000 || (uintptr_t)v4 > 0x00007FFFFFFFFFFFULL) {
+                    if (!IsValidAddress(reinterpret_cast<uintptr_t>(v4))) {
 
                         *(uintptr_t*)validate = 0;
 
@@ -2843,7 +2845,7 @@ static inline bool CheckResEntryValid(RwResEntry* resEntry, uint32_t flags)
 
                     uintptr_t tex = *(uintptr_t*)v4;
 
-                    if (!tex || tex < 0x1000 || tex > 0x00007FFFFFFFFFFFULL) {
+                    if (!IsValidAddress(tex)) {
 
                         *(uintptr_t*)validate = 0;
 
@@ -4570,6 +4572,15 @@ void CRenderer__ScanWorld_hook(CRenderer* self)
 
 
 
+// More than one cleanup path can return the same shadow as its owner leaves the world.
+static void (*ReturnRealTimeShadow)(void*, void*);
+static void ReturnRealTimeShadowHook(void* manager, void* shadow)
+{
+    if (shadow && *static_cast<void**>(shadow)) {
+        ReturnRealTimeShadow(manager, shadow);
+    }
+}
+
 void InstallSpecialHooks()
 
 {
@@ -4621,6 +4632,9 @@ void InstallSpecialHooks()
     CHook::RET("_ZN4CPed31RemoveWeaponWhenEnteringVehicleEi"); // CPed::RemoveWeaponWhenEnteringVehicle
 
     CHook::InlineHook("_Z11OS_FileReadPvS_i", &OS_FileRead_hook, &OS_FileRead);
+
+    CHook::InlineHook("_ZN22CRealTimeShadowManager20ReturnRealTimeShadowEP15CRealTimeShadow",
+                      &ReturnRealTimeShadowHook, &ReturnRealTimeShadow);
 
     CHook::InlineHook("_Z32_rxOpenGLDefaultAllInOneRenderCBP10RwResEntryPvhj", &rxOpenGLDefaultAllInOneRenderCB_hook, &rxOpenGLDefaultAllInOneRenderCB);
 
