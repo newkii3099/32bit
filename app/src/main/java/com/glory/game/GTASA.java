@@ -4,11 +4,9 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.KeyEvent;
-import android.widget.Toast;
 
 import com.bytedance.shadowhook.ShadowHook;
 import com.joom.paranoid.Obfuscate;
-import com.glory.launcher.util.SignatureChecker;
 import com.wardrumstudios.utils.WarMedia;
 
 @Obfuscate
@@ -88,12 +86,6 @@ public class GTASA extends WarMedia {
         if(!once)
         {
             once = true;
-        }
-
-        if(SignatureChecker.isSignatureValid(this, getPackageName()))
-        {
-            Toast.makeText(this, "Use original launcher! No remake", Toast.LENGTH_LONG).show();
-            return;
         }
 
         System.out.println("GTASA onCreate");
