@@ -1,3 +1,7 @@
+#include <cerrno>
+#include <dirent.h>
+#include <string>
+#include <strings.h>
 #include <GLES2/gl2.h>
 
 #include "../main.h"
@@ -3360,6 +3364,64 @@ struct stFile
 
 
 
+static const char* gameStorageRoot = nullptr;
+
+static FILE* OpenGameFile(const char* path, const char* mode)
+{
+    FILE* file = fopen(path, mode);
+    if (file || errno != ENOENT || mode[0] != 'r' || strchr(mode, '+')
+            || !gameStorageRoot || !gameStorageRoot[0]) {
+        return file;
+    }
+
+    // The engine requests mixed-case paths while the manifest uses different casing.
+    // Resolve only reads inside the selected game data directory.
+    const std::string root(gameStorageRoot);
+    std::string resolved = root;
+    if (resolved.back() != '/') resolved += '/';
+    const size_t rootLength = resolved.size();
+    if (strncmp(path, resolved.c_str(), rootLength) != 0) return nullptr;
+
+    const std::string relative(path + rootLength);
+    for (size_t start = 0; start < relative.size();) {
+        const size_t slash = relative.find('/', start);
+        const std::string name = relative.substr(start, slash == std::string::npos
+                ? std::string::npos : slash - start);
+        if (name == "..") {
+            errno = ENOENT;
+            return nullptr;
+        }
+        if (!name.empty() && name != ".") {
+            if (access((resolved + name).c_str(), F_OK) == 0) {
+                resolved += name;
+            } else {
+                DIR* directory = opendir(resolved.c_str());
+                if (!directory) return nullptr;
+                std::string match;
+                while (const dirent* entry = readdir(directory)) {
+                    if (strcasecmp(name.c_str(), entry->d_name) != 0) continue;
+                    if (!match.empty()) {
+                        match.clear();
+                        break;
+                    }
+                    match = entry->d_name;
+                }
+                closedir(directory);
+                if (match.empty()) {
+                    errno = ENOENT;
+                    return nullptr;
+                }
+                resolved += match;
+            }
+            if (slash != std::string::npos) resolved += '/';
+        }
+        if (slash == std::string::npos) break;
+        start = slash + 1;
+    }
+
+    return fopen(resolved.c_str(), mode);
+}
+
 char lastFile[123];
 
 
@@ -3530,7 +3592,7 @@ stFile* NvFOpen(const char* r0, const char* r1, int r2, int r3)
 
 
 
-    FILE *f  = fopen(path, "rb");
+    FILE *f  = OpenGameFile(path, "rb");
 
 
 
@@ -4500,6 +4562,9 @@ void InstallSpecialHooks()
 
 
 
+    gameStorageRoot = reinterpret_cast<const char*>(CHook::getSym("StorageRootBuffer"));
+    // libGTASA fopen import for the bundled ARM32 and ARM64 libraries.
+    CHook::InstallPLT(g_libGTASA + (VER_x32 ? 0x672E9C : 0x844F58), &OpenGameFile);
     CHook::Redirect("_Z7NvFOpenPKcS0_bb", &NvFOpen);
 
 
